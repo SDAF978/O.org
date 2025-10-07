@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Rebote Notificador</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0f;overflow:hidden;}
+  canvas{display:block;width:100%;height:100%;}
+  #ui{position:fixed;top:10px;left:10px;z-index:5;background:rgba(255,255,255,0.05);
+      color:#fff;padding:10px 14px;border-radius:8px;font-family:system-ui;}
+  button{padding:6px 10px;border:0;border-radius:6px;cursor:pointer;
+         background:#1f7;color:#012;font-weight:600;}
+</style>
+</head>
+<body>
+  <div id="ui">
+    <button id="startBtn">Iniciar (permitir notificaciones)</button>
+  </div>
+  <canvas id="c"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const btn = document.getElementById("startBtn");
+  function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+  window.addEventListener("resize",resize);resize();
+  let x=100,y=100,vx=3,vy=2,radius=60,running=false;
+  async function pedirPermiso(){
+    if(!("Notification" in window)){alert("Sin soporte.");return false;}
+    const permiso=await Notification.requestPermission();
+    return permiso==="granted";
+  }
+  function enviarNotificacion(){
+    if(Notification.permission==="granted"){
+      new Notification("🔔 Rebote en esquina",{body:"El 0 ha tocado una esquina."});
+    }
+  }
+  function step(){
+    if(!running)return;
+    const W=canvas.width,H=canvas.height;
+    x+=vx;y+=vy;
+    let esquina=false;
+    if(x-radius<=0){x=radius;vx=Math.abs(vx);}
+    if(x+radius>=W){x=W-radius;vx=-Math.abs(vx);}
+    if(y-radius<=0){y=radius;vy=Math.abs(vy);}
+    if(y+radius>=H){y=H-radius;vy=-Math.abs(vy);}
+    const enIzq=x-radius<=0,enDer=x+radius>=W,enArr=y-radius<=0,enAba=y+radius>=H;
+    if((enIzq&&enArr)||(enIzq&&enAba)||(enDer&&enArr)||(enDer&&enAba)){esquina=true;}
+    ctx.fillStyle="#0b0b0f";ctx.fillRect(0,0,W,H);
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.fillStyle="#111827";ctx.fill();
+    ctx.lineWidth=4;ctx.strokeStyle="#22c55e";ctx.stroke();
+    ctx.fillStyle="#22c55e";ctx.font=`${radius*1.4}px system-ui`;
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("0",x,y+4);
+    if(esquina)enviarNotificacion();
+    requestAnimationFrame(step);
+  }
+  btn.addEventListener("click",async()=>{
+    const ok=await pedirPermiso();
+    if(ok){running=true;btn.disabled=true;step();}
+  });
+})();
+</script>
+</body>
+</html>
